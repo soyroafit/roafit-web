@@ -181,7 +181,9 @@
                 data.resumen = crearResumenEntrenamiento(workoutData);
                 break;
             case 'nutricion':
-                const nutritionData = JSON.parse(localStorage.getItem('nutritionTracker') || '{}');
+                const nutritionData = window.RoafitNutritionTracker
+                    ? window.RoafitNutritionTracker.getCurrentData()
+                    : JSON.parse(localStorage.getItem('nutritionTracker') || '{}');
                 data.datos = nutritionData;
                 data.resumen = crearResumenNutricion(nutritionData);
                 break;
@@ -371,53 +373,29 @@
     
     // Crear resumen legible de objetivos nutricionales
     function crearResumenNutricion(nutritionData) {
-        if (!nutritionData || Object.keys(nutritionData).length === 0) {
-            return 'Sin objetivos registrados';
+        if (!nutritionData) return 'Sin objetivos registrados';
+        let week, label;
+        if (nutritionData.version === 2 && Array.isArray(nutritionData.weeks)) {
+            week = nutritionData.weeks.find(w => w.id === nutritionData.currentWeek);
+            label = week && window.RoafitNutritionModel ? window.RoafitNutritionModel.range(week) : 'Semana seleccionada';
+        } else {
+            const keys = Object.keys(nutritionData).filter(k => /^\d+$/.test(k)).sort((a, b) => Number(b) - Number(a));
+            const selected = String(window.currentWeek || '');
+            const key = keys.includes(selected) ? selected : keys[0];
+            week = nutritionData[key]; label = 'Semana ' + key + ' sin fecha';
         }
-        
-        let resumen = '\n🥗 TRACKER DE OBJETIVOS NUTRICIONALES - RESUMEN\n';
-        resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-        
-        const dias = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
-        
-        // Recorrer todas las semanas
-        Object.keys(nutritionData).forEach(semanaNum => {
-            const semanaData = nutritionData[semanaNum];
-            
-            resumen += `📅 SEMANA ${semanaNum}\n`;
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            
-            // Mostrar cada objetivo
-            semanaData.objectives.forEach((obj, idx) => {
-                if (obj.text && obj.text.trim()) {
-                    const diasCompletados = obj.days.filter(d => d).length;
-                    const porcentaje = Math.round((diasCompletados / 7) * 100);
-                    
-                    resumen += `${idx + 1}. ${obj.text}\n`;
-                    resumen += `   Progreso: ${diasCompletados}/7 días (${porcentaje}%)\n`;
-                    resumen += '   ';
-                    
-                    // Mostrar cada día
-                    obj.days.forEach((completado, diaIdx) => {
-                        if (completado) {
-                            resumen += `${dias[diaIdx]} ✅  `;
-                        } else {
-                            resumen += `${dias[diaIdx]} ⬜  `;
-                        }
-                    });
-                    resumen += '\n\n';
-                }
-            });
-            
-            // Agregar notas si existen
-            if (semanaData.notes && semanaData.notes.trim()) {
-                resumen += '📝 REFLEXIONES DE LA SEMANA:\n';
-                resumen += semanaData.notes + '\n\n';
-            }
-            
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+        if (!week || !Array.isArray(week.objectives)) return 'Sin objetivos registrados';
+        const goals = week.objectives.filter(o => o.text && o.text.trim());
+        if (!goals.length) return 'Sin objetivos registrados en la semana visible';
+        const short = (text, max) => String(text).replace(/\s+/g, ' ').trim().slice(0, max);
+        let resumen = 'NUTRICIÓN · ' + label;
+        goals.forEach((o, i) => {
+            const full = o.days.filter(Boolean).length;
+            const minimal = Array.isArray(o.minimumDays) ? o.minimumDays.filter(Boolean).length : 0;
+            resumen += ' · ' + (i + 1) + '. ' + short(o.text, 45) + ': ' + (full + minimal) + '/' + (o.target || 7) + ' días';
+            if (minimal) resumen += ' (' + minimal + ' mínima)';
         });
-        
+        if (week.notes && week.notes.trim()) resumen += ' · Nota: ' + short(week.notes, 60);
         return resumen;
     }
 
@@ -429,6 +407,15 @@
             document.getElementById('formStatus').textContent = 'Actualiza el cálculo antes de enviar tus datos.';
             document.getElementById('calorieForm').scrollIntoView({ behavior: 'smooth' });
             return;
+        }
+        if (window.RoafitNutritionTracker) {
+            const nutrition = window.RoafitNutritionTracker.getCurrentData();
+            const week = nutrition && nutrition.weeks.find(w => w.id === nutrition.currentWeek);
+            if (!week || !week.objectives.some(o => o.text.trim())) {
+                closeCoachModal();
+                document.getElementById('storageStatus').textContent = 'Añade un objetivo a la semana visible antes de enviar el registro.';
+                return;
+            }
         }
         const submitBtn = document.getElementById('sendCoachBtn');
         if (document.getElementById('coachHoney').value) return;
@@ -452,7 +439,7 @@
         try { resumen = exportTrackerDataObject(trackerType).resumen || ''; } catch (err) { resumen = ''; }
         // Brevo admite máx. 500 caracteres en MENSAJE: compactamos el resumen
         resumen = resumen.replace(/[━═─]+/g, '').replace(/[^\S\n]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
-        let mensaje = trackerType === 'calorias'
+        let mensaje = (trackerType === 'calorias' || trackerType === 'nutricion')
             ? '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + resumen.replace(/\n/g, ' · ') + ' | Objetivo: ' + objetivo + ' | WA: ' + whatsapp
             : '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + objetivo + ' | WA: ' + whatsapp + (resumen ? ' | ' + resumen.replace(/\n/g, ' · ') : '');
         if (mensaje.length > 490) mensaje = mensaje.slice(0, 489) + '…';

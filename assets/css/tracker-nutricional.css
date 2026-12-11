@@ -1,0 +1,37 @@
+/* Programa nutricional simple: conserva los estilos y tokens de ROAFIT. */
+[hidden] { display: none !important; }
+.tool-page .header { padding-bottom: 1.25rem !important; margin-bottom: 1.25rem !important; }
+.nutrition-intro, .nutrition-muted { line-height: 1.6; color: var(--muted); margin: .75rem 0 1.25rem; }
+.nutrition-status { line-height: 1.6; margin-bottom: 1.5rem; border-left: 3px solid var(--accent); padding-left: 1rem; }
+.nutrition-status:empty { display: none; }
+.nutrition-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+#addGoalForm label { display: block; font-weight: 700; margin: 0 0 .5rem; }
+#goalTemplate, .objective-card select, .objective-card .objective-input { display: block; width: 100%; min-width: 0; min-height: 3rem; padding: .8rem; font: inherit; font-size: max(1rem,16px); border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); }
+#addGoalForm .btn, #addCustomGoal { margin: .75rem .25rem .25rem 0; }
+.objective-card .objective-header { display: grid; grid-template-columns: 2.5rem minmax(0,1fr); gap: .75rem; }
+.nutrition-frequency { display: flex; gap: .75rem; align-items: center; justify-content: space-between; margin: 1rem 0; color: var(--muted); }
+.nutrition-frequency select { width: auto; flex-shrink: 0; }
+.day-box { font: inherit; cursor: pointer; }
+.day-name { display: block; }
+.days-grid { gap: .5rem !important; }
+.objective-card .progress-section { background: transparent !important; border: 0 !important; padding: .5rem 0 !important; margin-top: .5rem !important; }
+.objective-card progress { width: 100%; height: 1rem; accent-color: var(--accent); border: 0; border-radius: 999px; overflow: hidden; }
+.objective-card progress::-webkit-progress-bar { background: var(--surface-2); }
+.objective-card progress::-webkit-progress-value { background: var(--accent); }
+.objective-card progress::-moz-progress-bar { background: var(--accent); }
+.objective-card .progress-text { margin-top: .35rem; }
+.nutrition-remove { display: block; margin-top: .5rem; padding: .6rem 0; background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; }
+.nutrition-guide, .nutrition-contact { color: var(--muted); line-height: 1.6; margin: 1.5rem 0; }
+.nutrition-guide summary, .nutrition-contact summary { cursor: pointer; min-height: 2.75rem; align-content: center; color: var(--ink); }
+.nutrition-guide h3 { color: var(--ink); font-family: var(--display); font-weight: 400; margin: 1.5rem 0 .75rem; }
+.nutrition-guide p { margin: .75rem 0; }
+.nutrition-guide a { color: var(--ink); }
+.nutrition-contact #coachButtonContainer { margin-top: .75rem !important; }
+.nutrition-plate { width: min(100%,22rem); aspect-ratio: 1; margin: 1.5rem auto; border-radius: 50%; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); }
+.nutrition-plate span { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; line-height: 1.45; font-weight: 700; padding: .5rem; }
+.plate-half { grid-row: span 2; background: var(--accent); color: var(--on-accent); border-right: 2px solid var(--ink); }
+.plate-quarter:last-child { border-top: 2px solid var(--ink); }
+.btn:disabled, #sendToCoachBtn:disabled { opacity: .55; cursor: not-allowed; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (max-width:550px) { .objective-card { padding: 1rem; } .nutrition-plate { font-size: .85rem; } .nutrition-frequency { align-items: flex-start; } }
+@media print { #addGoalForm, #addCustomGoal, .nutrition-remove, .action-buttons, .nutrition-status, .nutrition-guide, .nutrition-contact { display: none !important; } .objective-card { break-inside: avoid; } }
