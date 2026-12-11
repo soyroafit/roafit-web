@@ -186,7 +186,9 @@
                 data.resumen = crearResumenNutricion(nutritionData);
                 break;
             case 'calorias':
-                const calorieData = JSON.parse(localStorage.getItem('calorieData') || '{}');
+                const calorieData = window.RoafitCalorieCalculator
+                    ? window.RoafitCalorieCalculator.getCurrentData()
+                    : JSON.parse(localStorage.getItem('calorieData') || '{}');
                 data.datos = calorieData;
                 data.resumen = crearResumenCalorias(calorieData);
                 break;
@@ -350,34 +352,20 @@
             return 'Sin datos calculados';
         }
         
-        let resumen = '\n🔢 CALCULADORA DE CALORÍAS - RESULTADOS\n';
-        resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-        
-        resumen += '👤 DATOS PERSONALES:\n';
-        resumen += `   Sexo: ${calorieData.sexo === 'hombre' ? 'Hombre' : 'Mujer'}\n`;
-        resumen += `   Edad: ${calorieData.edad} años\n`;
-        resumen += `   Peso: ${calorieData.peso} kg\n`;
-        resumen += `   Altura: ${calorieData.altura} cm\n`;
-        resumen += `   Nivel de actividad: ${calorieData.actividad}\n`;
-        resumen += `   Objetivo: ${calorieData.objetivo}\n\n`;
-        
-        resumen += '📊 RESULTADOS CALCULADOS:\n';
-        resumen += `   Metabolismo Basal (TMB): ${calorieData.tmb} kcal/día\n`;
-        resumen += `   Gasto Total Diario (TDEE): ${calorieData.tdee} kcal/día\n\n`;
-        
-        resumen += '🎯 RECOMENDACIONES CALÓRICAS:\n';
-        if (calorieData.calorias) {
-            resumen += `   Conservador: ${calorieData.calorias.conservador} kcal/día\n`;
-            resumen += `   Moderado: ${calorieData.calorias.moderado} kcal/día\n`;
-            if (calorieData.calorias.agresivo) {
-                resumen += `   Agresivo: ${calorieData.calorias.agresivo} kcal/día\n`;
-            }
+        const objetivos = { grasa: 'Bajar grasa', musculo: 'Ganar músculo', mantener: 'Mantener peso' };
+        // La cifra que ve la persona va primero para preservarla al compactar a 490 caracteres.
+        let resumen = 'CALORÍAS · ' + (objetivos[calorieData.objetivo] || 'Objetivo por revisar');
+        if (Number.isFinite(calorieData.recomendada)) {
+            resumen += ' · Orientación: ' + calorieData.recomendada + ' kcal/día';
+        } else {
+            resumen += ' · Cálculo anterior: requiere actualizar';
         }
-        
-        resumen += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-        resumen += `Calculado el: ${calorieData.fecha}\n`;
-        resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-        
+        resumen += ' · Mantenimiento estimado: ' + calorieData.tdee + ' kcal/día';
+        if (calorieData.proteina) resumen += ' · Proteína si entrena: ' + calorieData.proteina.min + '–' + calorieData.proteina.max + ' g/día';
+        resumen += ' · ' + calorieData.edad + ' años, ' + calorieData.peso + ' kg, ' + calorieData.altura + ' cm';
+        resumen += ' · Sexo fórmula: ' + (calorieData.sexo === 'hombre' ? 'hombre' : 'mujer');
+        resumen += ' · Actividad: ' + calorieData.actividad + ' · ' + calorieData.fecha;
+
         return resumen;
     }
     
@@ -436,6 +424,12 @@
     // Manejar envío del formulario
     function handleCoachFormSubmit(e) {
         e.preventDefault();
+        if (window.RoafitCalorieCalculator && !window.RoafitCalorieCalculator.getCurrentData()) {
+            closeCoachModal();
+            document.getElementById('formStatus').textContent = 'Actualiza el cálculo antes de enviar tus datos.';
+            document.getElementById('calorieForm').scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
         const submitBtn = document.getElementById('sendCoachBtn');
         if (document.getElementById('coachHoney').value) return;
         submitBtn.disabled = true;
@@ -458,7 +452,9 @@
         try { resumen = exportTrackerDataObject(trackerType).resumen || ''; } catch (err) { resumen = ''; }
         // Brevo admite máx. 500 caracteres en MENSAJE: compactamos el resumen
         resumen = resumen.replace(/[━═─]+/g, '').replace(/[^\S\n]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
-        let mensaje = '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + objetivo + ' | WA: ' + whatsapp + (resumen ? ' | ' + resumen.replace(/\n/g, ' · ') : '');
+        let mensaje = trackerType === 'calorias'
+            ? '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + resumen.replace(/\n/g, ' · ') + ' | Objetivo: ' + objetivo + ' | WA: ' + whatsapp
+            : '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + objetivo + ' | WA: ' + whatsapp + (resumen ? ' | ' + resumen.replace(/\n/g, ' · ') : '');
         if (mensaje.length > 490) mensaje = mensaje.slice(0, 489) + '…';
 
         const fd = new FormData();

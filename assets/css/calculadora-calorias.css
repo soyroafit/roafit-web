@@ -1,0 +1,25 @@
+/* Ajustes exclusivos de la calculadora; utiliza los tokens del sitio actual. */
+.calc-note { color: var(--muted); line-height: 1.6; margin: .6rem 0 1rem; }
+.calc-note:empty, .calc-error:empty { display: none; }
+.calc-error { color: var(--ink); font-weight: 700; line-height: 1.5; margin-top: .5rem; border-left: 3px solid var(--accent); padding-left: .75rem; }
+.calc-check { display: flex; align-items: flex-start; gap: .75rem; line-height: 1.6; margin-top: 1.5rem; }
+.calc-check input { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; margin-top: .2rem; accent-color: var(--accent); }
+.calc-check label { cursor: pointer; }
+.calc-main-result { text-align: center; padding: 2rem 1.4rem !important; }
+.calc-number { color: var(--ink) !important; margin: 1rem 0 !important; line-height: 1.1 !important; }
+.calc-number strong { font-family: var(--display); font-size: clamp(3rem, 12vw, 5rem); }
+.calc-number span { display: inline-block; font-size: 1rem; }
+.calc-details summary { color: var(--ink); cursor: pointer; font-weight: 700; min-height: 2.75rem; align-content: center; }
+.calc-details[open] summary { margin-bottom: 1rem; }
+.calc-details p { margin-top: 1rem; }
+.calc-details caption { text-align: left; caption-side: bottom; }
+.calc-details a, #results a { color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
+.form-group [aria-invalid="true"] { border-color: var(--ink) !important; border-style: dashed !important; }
+/* Los radios deben seguir accesibles mediante teclado. */
+.radio-option { position: relative; }
+.radio-option input[type="radio"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+.radio-option input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 3px; }
+#results { scroll-margin-top: 6rem; }
+#results:focus { outline: none; }
+#sendToCoachBtn:disabled { opacity: .6; cursor: not-allowed; }
+.form-group input, .form-group select { font-size: max(1rem, 16px); }
