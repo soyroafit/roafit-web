@@ -60,21 +60,21 @@
                             <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
                                 Nombre completo <span style="color: #e74c3c;">*</span>
                             </label>
-                            <input type="text" id="coachNombre" required style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                            <input type="text" id="coachNombre" maxlength="80" required style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
                         </div>
                         
                         <div style="margin-bottom: 20px;">
                             <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
                                 Email <span style="color: #e74c3c;">*</span>
                             </label>
-                            <input type="email" id="coachEmail" required style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                            <input type="email" id="coachEmail" maxlength="254" required style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
                         </div>
                         
                         <div style="margin-bottom: 20px;">
                             <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
                                 WhatsApp
                             </label>
-                            <input type="tel" id="coachWhatsapp" placeholder="+34 600 000 000" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
+                            <input type="tel" id="coachWhatsapp" maxlength="30" placeholder="+34 600 000 000" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px;">
                             <small style="color: #666; font-size: 0.9em;">Con código de país (opcional)</small>
                         </div>
                         
@@ -82,7 +82,7 @@
                             <label style="display: block; margin-bottom: 8px; color: #333; font-weight: 500;">
                                 ¿Qué te gustaría lograr?
                             </label>
-                            <textarea id="coachObjetivo" rows="3" placeholder="Ejemplo: Perder grasa, ganar músculo, crear hábito de entrenar..." style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; resize: vertical;"></textarea>
+                            <textarea id="coachObjetivo" maxlength="450" rows="3" placeholder="Ejemplo: Perder grasa, ganar músculo, crear hábito de entrenar..." style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 16px; resize: vertical;"></textarea>
                         </div>
                         
                         <div style="margin-bottom: 12px; font-size: 0.9em; color: #333; text-align:left;">
@@ -402,6 +402,8 @@
     // Manejar envío del formulario
     function handleCoachFormSubmit(e) {
         e.preventDefault();
+        const contactForm = document.getElementById('coachContactForm');
+        if (document.getElementById('sendCoachBtn').disabled || !contactForm.reportValidity() || !document.getElementById('coachConsent').checked) return;
         if (window.RoafitCalorieCalculator && !window.RoafitCalorieCalculator.getCurrentData()) {
             closeCoachModal();
             document.getElementById('formStatus').textContent = 'Actualiza el cálculo antes de enviar tus datos.';
@@ -464,9 +466,9 @@
             document.getElementById('coachErrorMsg').style.display = 'block';
             setTimeout(function() { document.getElementById('coachErrorMsg').style.display = 'none'; }, 5000);
         };
-        fetch(comunidad ? BREVO_FORMS.comunidad : BREVO_FORMS.base, { method: 'POST', body: fd })
-            .then(function(r) { return r.json(); })
-            .then(function(j) { if (j && j.success) ok(); else fail(); })
+        fetch(comunidad ? BREVO_FORMS.comunidad : BREVO_FORMS.base, { method: 'POST', body: fd, credentials: 'omit' })
+            .then(function(r) { if (!r.ok) throw new Error('No se confirmó el envío'); return r.json(); })
+            .then(function(j) { if (j && j.success === true) ok(); else fail(); })
             .catch(fail);
     }
 

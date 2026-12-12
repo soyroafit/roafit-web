@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.sibforms.com; form-action 'self' https://*.sibforms.com; frame-src 'none'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-77b1CAm4Q0Du4LBVTFBXN0QZoctVOXDIUk4fHKOzzgM=' 'sha256-beENDYvuXFUAKraSaL0Cz+ygLmdEoRPypgMfg6xPKkM=' 'sha256-0dWQCef0PhdgnfZD3VugPZxwCa1T8g85n955NBL6Z4Y='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://02c40dc8.sibforms.com; form-action https://02c40dc8.sibforms.com; frame-src 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'; media-src 'none'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="#000000"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -124,21 +124,21 @@
         <div class="instructions">
             <h3>Elige tu tipo de rutina:</h3>
             <div class="week-selector" id="routineSelector" role="group" aria-label="Tipo de rutina" style="justify-content:flex-start;margin-bottom:0;">
-                <button type="button" class="week-btn" data-rutina="torso-pierna" onclick="changeRoutine('torso-pierna')">Torso / Pierna</button>
-                <button type="button" class="week-btn" data-rutina="fullbody" onclick="changeRoutine('fullbody')">Full body</button>
-                <button type="button" class="week-btn" data-rutina="express" onclick="changeRoutine('express')">Express 20 min</button>
-                <button type="button" class="week-btn" data-rutina="casa" onclick="changeRoutine('casa')">En casa</button>
+                <button type="button" class="week-btn" data-rutina="torso-pierna">Torso / Pierna</button>
+                <button type="button" class="week-btn" data-rutina="fullbody">Full body</button>
+                <button type="button" class="week-btn" data-rutina="express">Express 20 min</button>
+                <button type="button" class="week-btn" data-rutina="casa">En casa</button>
             </div>
             <p class="routine-desc" id="routineDesc"></p>
             <p class="routine-desc">Los ejercicios son <strong>sugerencias</strong>: si no tienes esa m&#225;quina, escribe el tuyo. La rutina se guarda para cada semana y, si la cambias, tus datos no se borran.</p>
         </div>
 
         <div class="week-selector" id="weekSelector">
-            <button class="week-btn active" onclick="changeWeek(1)">Semana 1</button>
-            <button class="week-btn" onclick="changeWeek(2)">Semana 2</button>
-            <button class="week-btn" onclick="changeWeek(3)">Semana 3</button>
-            <button class="week-btn" onclick="changeWeek(4)">Semana 4</button>
-            <button class="week-btn" onclick="changeWeek(5)">Semana 5+</button>
+            <button class="week-btn active" data-week="1">Semana 1</button>
+            <button class="week-btn" data-week="2">Semana 2</button>
+            <button class="week-btn" data-week="3">Semana 3</button>
+            <button class="week-btn" data-week="4">Semana 4</button>
+            <button class="week-btn" data-week="5">Semana 5+</button>
         </div>
 
         <div id="workoutContent"></div>
@@ -176,9 +176,9 @@
         </div>
 
         <div class="action-buttons">
-            <button class="btn btn-primary" onclick="printTracker()">Imprimir</button>
-            <button class="btn btn-secondary" onclick="exportData()">Exportar Datos</button>
-            <button class="btn btn-danger" onclick="resetTracker()">Reiniciar Todo</button>
+            <button class="btn btn-primary" data-tracker-action="print">Imprimir</button>
+            <button class="btn btn-secondary" data-tracker-action="export">Exportar Datos</button>
+            <button class="btn btn-danger" data-tracker-action="reset">Reiniciar Todo</button>
         </div>
 
         <div id="coachButtonContainer" style="text-align:center;margin-top:40px;padding:30px;background:linear-gradient(135deg,#F2CB05,#ffd700);border-radius:20px;"><h3 style="color:#1a1a1a;margin-bottom:15px;">¿Quieres un plan de entrenamiento personalizado?</h3><p style="color:#1a1a1a;margin-bottom:20px;">Envíame tu registro y te ayudo a ajustar tu rutina y tu progresión.</p></div>
@@ -310,7 +310,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
         // Rutina de una semana. Las semanas guardadas antes de existir el selector no tienen 'rutina': eran torso/pierna.
         function getRoutineKey(week) {
             var w = workoutData[week];
-            return (w && routines[w.rutina]) ? w.rutina : 'torso-pierna';
+            return (w && Object.prototype.hasOwnProperty.call(routines, w.rutina)) ? w.rutina : 'torso-pierna';
         }
 
         // Una semana nueva hereda la rutina de la semana anterior más cercana que tenga una elegida
@@ -322,7 +322,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
             });
             for (var i = 0; i < weeks.length; i++) {
                 var r = workoutData[weeks[i]] && workoutData[weeks[i]].rutina;
-                if (routines[r]) return r;
+                if (Object.prototype.hasOwnProperty.call(routines, r)) return r;
             }
             return 'torso-pierna';
         }
@@ -341,7 +341,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
         }
 
         function changeRoutine(key) {
-            if (!routines[key]) return;
+            if (!Object.prototype.hasOwnProperty.call(routines, key)) return;
             initializeWorkoutData();
             workoutData[currentWeek].rutina = key;
             saveData();
@@ -409,7 +409,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
                     html += '<input type="text" class="exercise-name-input" ';
                     html += 'placeholder="' + dayData.exercises[i] + '" ';
                     html += 'value="' + escHTML(exerciseData.name) + '" ';
-                    html += 'onchange="updateExerciseName(\'' + dayKey + '\', ' + i + ', this.value)">';
+                    html += 'data-update="name" data-day="' + dayKey + '" data-exercise="' + i + '">';
                     html += '</div>';
 
                     html += '<div class="series-container">';
@@ -423,10 +423,10 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
                         html += '<div class="series-label">Serie ' + (s + 1) + '</div>';
                         html += '<input type="number" class="series-input" placeholder="10-15" ';
                         html += 'value="' + escHTML(seriesData.reps) + '" ';
-                        html += 'onchange="updateSeries(\'' + dayKey + '\', ' + i + ', ' + s + ', \'reps\', this.value)">';
+                        html += 'data-update="series" data-day="' + dayKey + '" data-exercise="' + i + '" data-series="' + s + '" data-field="reps">';
                         html += '<input type="number" class="series-input" placeholder="20" step="0.5" ';
                         html += 'value="' + escHTML(seriesData.weight) + '" ';
-                        html += 'onchange="updateSeries(\'' + dayKey + '\', ' + i + ', ' + s + ', \'weight\', this.value)">';
+                        html += 'data-update="series" data-day="' + dayKey + '" data-exercise="' + i + '" data-series="' + s + '" data-field="weight">';
                         html += '<div class="series-input" style="border: none; background: #1A1A1A; color: #b8b8b8;">' + (s === 0 ? routine.rest[0] : routine.rest[1]) + '</div>';
                         html += '</div>';
                     }
@@ -436,7 +436,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
                     html += '<h4>&#128172; Comentarios adicionales del ejercicio</h4>';
                     html += '<textarea class="exercise-comments-input" ';
                     html += 'placeholder="&#191;Te gener&#243; alguna molestia? &#191;Fue f&#225;cil o dif&#237;cil? &#191;Ajustaste la t&#233;cnica?" ';
-                    html += 'onchange="updateExerciseComments(\'' + dayKey + '\', ' + i + ', this.value)">';
+                    html += 'data-update="comments" data-day="' + dayKey + '" data-exercise="' + i + '">';
                     html += escHTML(exerciseData.comments);
                     html += '</textarea>';
                     html += '</div>';
@@ -521,6 +521,36 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
         function printTracker() { window.print(); }
 
         document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('routineSelector').addEventListener('click', function(e) {
+                var button = e.target.closest('button[data-rutina]');
+                if (button) changeRoutine(button.getAttribute('data-rutina'));
+            });
+            document.getElementById('weekSelector').addEventListener('click', function(e) {
+                var button = e.target.closest('button[data-week]');
+                if (button) changeWeek(Number(button.getAttribute('data-week')));
+            });
+            document.getElementById('workoutContent').addEventListener('change', function(e) {
+                var input = e.target, day = input.getAttribute('data-day');
+                var index = Number(input.getAttribute('data-exercise'));
+                if (!['day1', 'day2', 'day3'].includes(day) || !Number.isInteger(index) || index < 0 || index > 3) return;
+                var update = input.getAttribute('data-update');
+                if (update === 'name') updateExerciseName(day, index, input.value);
+                else if (update === 'comments') updateExerciseComments(day, index, input.value);
+                else if (update === 'series') {
+                    var series = Number(input.getAttribute('data-series')), field = input.getAttribute('data-field');
+                    if (Number.isInteger(series) && series >= 0 && series < 4 && ['reps', 'weight'].includes(field)) updateSeries(day, index, series, field, input.value);
+                }
+            });
+
+            document.querySelectorAll('[data-tracker-action]').forEach(function(button) {
+                button.addEventListener('click', function() {
+                    var action = button.getAttribute('data-tracker-action');
+                    if (action === 'print') printTracker();
+                    else if (action === 'export') exportData();
+                    else if (action === 'reset') resetTracker();
+                });
+            });
+
             loadData();
             renderWorkout();
             document.getElementById('weekNotes').addEventListener('input', function() { saveData(); });
@@ -528,7 +558,7 @@ function escHTML(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
         });
     </script>
 
-    <script src="roafit-coach-sender.js?v=4"></script>
+    <script src="roafit-coach-sender.js?v=8"></script>
     <script>window.addEventListener('load',function(){if(window.RoafitCoachSender){RoafitCoachSender.init('coachButtonContainer');}});</script>
 </body>
 </html>
