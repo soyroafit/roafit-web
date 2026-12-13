@@ -9,6 +9,7 @@
         comunidad: 'https://02c40dc8.sibforms.com/serve/MUIFAO-QiVWySchTQA0J9mIxdlFt-HhDDsuoM91AfzEeN5sGSwToUKg8WfR0AL1EhsWsF6H12pHxH6xbIdyvhvTVw_-v2Ic5IaUTIC2PDgLuyPbSjZNtcyRLtf8YgcBb_Gq4v8L1N1wr2TlnxJbH6eAeKS08RjQlC4SSyxJgUbOmv2gTSFmc8fr8oDCoZQV-HOUcw2otWZTD7EZh7w=='
     };
     const ORIGEN_POR_TIPO = { habitos: 'Tracker hábitos', entrenamiento: 'Tracker entrenamiento', nutricion: 'Tracker nutricional', calorias: 'Calculadora calorías', general: 'Herramienta web' };
+    let sending = false;
 
     // Crear el botón "Enviar a mi coach"
     function createCoachButton() {
@@ -92,6 +93,11 @@
                             <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input type="checkbox" id="coachComunidad" style="margin-top:3px;"><span>Quiero unirme a la Comunidad ROAFIT y recibir emails con contenido y herramientas gratuitas (opcional).</span></label>
                         </div>
                         <input type="text" id="coachHoney" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:0;height:0;opacity:0">
+                        <div style="margin-bottom:20px; color:#333;">
+                            <label for="coachPreview" style="display:block; margin-bottom:8px; font-weight:500;">Resumen que recibirá ROAFIT</label>
+                            <textarea id="coachPreview" readonly rows="6" style="width:100%; padding:12px; border:2px solid #e0e0e0; border-radius:8px; font:inherit; font-size:16px; color:#333; background:#f7f7f7;"></textarea>
+                            <small style="display:block; margin-top:8px;">Se envía un resumen breve. Los registros completos permanecen guardados en tu navegador. Los puntos suspensivos indican texto abreviado.</small>
+                        </div>
                         
                         <button type="submit" id="sendCoachBtn" style="background: linear-gradient(135deg, #F2CB05 0%, #ffd700 100%); color: #1a1a1a; border: none; padding: 15px 30px; font-size: 1.1em; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%;">
                             Enviar Datos
@@ -99,13 +105,13 @@
                     </form>
                     
                     <div id="coachSuccessMsg" style="display: none; background: #10b981; color: white; padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px;">
-                        <h3 style="margin-bottom: 10px;">✅ ¡Datos enviados correctamente!</h3>
-                        <p style="margin: 0;">He recibido tu información. Te llegará un email de confirmación y te responderé en las próximas 48 horas.</p>
+                        <h3 style="margin-bottom: 10px;">Solicitud enviada</h3>
+                        <p style="margin: 0;">El formulario ha aceptado tu solicitud. Si recibes una confirmación por correo, revisa también la carpeta de spam.</p>
                         <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.9;">¡Gracias por tu interés!</p>
                     </div>
                     
                     <div id="coachErrorMsg" style="display: none; background: #e74c3c; color: white; padding: 20px; border-radius: 10px; text-align: center; margin-top: 20px;">
-                        <h3 style="margin-bottom: 10px;">❌ Error al enviar</h3>
+                        <h3 style="margin-bottom: 10px;">Error al enviar</h3>
                         <p style="margin: 0;">Hubo un problema. Por favor, intenta de nuevo o contáctame por Instagram.</p>
                     </div>
                 </div>
@@ -139,10 +145,12 @@
         
         // Event listener para el formulario
         document.getElementById('coachContactForm').addEventListener('submit', handleCoachFormSubmit);
+        document.getElementById('coachContactForm').addEventListener('input', refreshPreview);
     }
 
     // Abrir modal
     function openCoachModal() {
+        refreshPreview();
         document.getElementById('coachModal').style.display = 'block';
         document.body.style.overflow = 'hidden';
     }
@@ -202,152 +210,68 @@
         return data;
     }
     
-    // Crear resumen legible de hábitos
+    const shortText = (value, limit) => {
+        const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+        if (text.length <= limit) return text;
+        let part = text.slice(0, Math.max(0, limit - 1));
+        if (/[\uD800-\uDBFF]$/.test(part)) part = part.slice(0, -1);
+        return part + '…';
+    };
+
     function crearResumenHabitos(habitData) {
-        if (!habitData.checks || Object.keys(habitData.checks).length === 0) {
-            return 'Sin datos registrados en el tracker';
-        }
-        
-        const dias = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
-        const estrategias = {
-            '1': 'Estrategia #1: La Regla de los 2 Minutos',
-            '2': 'Estrategia #2: Imperfección Productiva',
-            '3': 'Estrategia #3: Ancla de Hábitos'
-        };
-        
-        // Organizar datos por estrategia y semana
-        const datosOrganizados = {};
-        Object.keys(habitData.checks).forEach(key => {
-            const [estrategia, semana, dia] = key.split('-');
-            if (!datosOrganizados[estrategia]) {
-                datosOrganizados[estrategia] = {};
-            }
-            if (!datosOrganizados[estrategia][semana]) {
-                datosOrganizados[estrategia][semana] = [];
-            }
-            datosOrganizados[estrategia][semana].push(parseInt(dia));
+        const checks = habitData && habitData.checks || {};
+        const lines = ['HÁBITOS · cuatro semanas por estrategia'];
+        const labels = ['Regla de los 2 minutos', 'Imperfección productiva', 'Ancla de hábitos'];
+        labels.forEach((name, i) => {
+            const weeks = [1, 2, 3, 4].map(w => Object.keys(checks).filter(k =>
+                new RegExp('^' + (i + 1) + '-' + w + '-[0-6]$').test(k) && checks[k] === true).length);
+            if (weeks.some(Boolean)) lines.push(name + ': S1 ' + weeks[0] + '/7, S2 ' + weeks[1] + '/7, S3 ' + weeks[2] + '/7, S4 ' + weeks[3] + '/7');
         });
-        
-        let resumen = '\n📋 TRACKER DE HÁBITOS - RESUMEN VISUAL\n';
-        resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-        
-        // Para cada estrategia usada
-        Object.keys(datosOrganizados).forEach(estrategia => {
-            resumen += `📍 ${estrategias[estrategia]}\n`;
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            
-            let totalDias = 0;
-            const semanas = datosOrganizados[estrategia];
-            
-            // Para cada semana
-            for (let s = 1; s <= 4; s++) {
-                const diasMarcados = semanas[s] || [];
-                const numDias = diasMarcados.length;
-                totalDias += numDias;
-                const porcentaje = Math.round((numDias / 7) * 100);
-                
-                resumen += `📅 Semana ${s}: ${numDias} de 7 días completados (${porcentaje}%)\n`;
-                resumen += '   ';
-                
-                // Mostrar cada día de la semana
-                for (let d = 0; d < 7; d++) {
-                    if (diasMarcados.includes(d)) {
-                        resumen += `${dias[d]} ✅  `;
-                    } else {
-                        resumen += `${dias[d]} ⬜  `;
-                    }
-                }
-                resumen += '\n\n';
-            }
-            
-            const totalPosible = 28;
-            const porcentajeTotal = Math.round((totalDias / totalPosible) * 100);
-            resumen += `📊 TOTAL: ${totalDias} días completados de ${totalPosible} posibles (${porcentajeTotal}%)\n`;
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-        });
-        
-        // Agregar notas si existen
-        if (habitData.notes && habitData.notes.trim()) {
-            resumen += '💭 REFLEXIONES DEL USUARIO:\n';
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-            resumen += habitData.notes + '\n';
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+        if (habitData && habitData.anchor && (habitData.anchor.cue || habitData.anchor.action)) {
+            lines.push('Ancla: después de ' + shortText(habitData.anchor.cue, 70) + ', hago ' + shortText(habitData.anchor.action, 70));
         }
-        
-        return resumen;
+        if (habitData && habitData.notes && habitData.notes.trim()) lines.push('Reflexión: ' + shortText(habitData.notes, 140));
+        return lines.length > 1 ? lines.join('\n') : 'HÁBITOS · Sin datos registrados';
     }
-    
-    // Crear resumen legible del tracker de entrenamiento
+
     function crearResumenEntrenamiento(workoutData) {
-        if (!workoutData || Object.keys(workoutData).length === 0) {
-            return 'Sin datos registrados en el tracker';
-        }
-        
-        let resumen = '\n💪 TRACKER DE ENTRENAMIENTO - RESUMEN VISUAL\n';
-        resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-        
-        // Nombres de los días según la rutina elegida en cada semana (sin 'rutina' = torso/pierna, la original)
-        const nombresPorRutina = {
-            'torso-pierna': { day1: '🏋️ DÍA 1: TREN SUPERIOR', day2: '🦵 DÍA 2: TREN INFERIOR', day3: '💫 DÍA 3: CORE/ABDOMEN' },
-            'fullbody': { day1: '🏋️ DÍA 1: FULL BODY A', day2: '🏋️ DÍA 2: FULL BODY B', day3: '💫 DÍA 3: REPITE A o B' },
-            'express': { day1: '⏱️ DÍA 1: EXPRESS A', day2: '⏱️ DÍA 2: EXPRESS B', day3: '💫 DÍA 3: CORE/ABDOMEN' },
-            'casa': { day1: '🏠 DÍA 1: EN CASA A', day2: '🏠 DÍA 2: EN CASA B', day3: '💫 DÍA 3: CORE/ABDOMEN' }
-        };
-
-        // Recorrer todas las semanas registradas
-        Object.keys(workoutData).forEach(semanaNum => {
-            const semanaData = workoutData[semanaNum];
-            const diasNombres = nombresPorRutina[semanaData && semanaData.rutina] || nombresPorRutina['torso-pierna'];
-
-            resumen += `📅 SEMANA ${semanaNum}\n`;
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
-            
-            // Para cada día de entrenamiento
-            ['day1', 'day2', 'day3'].forEach(diaKey => {
-                if (semanaData[diaKey] && semanaData[diaKey].exercises) {
-                    resumen += `${diasNombres[diaKey]}\n\n`;
-                    
-                    semanaData[diaKey].exercises.forEach((ejercicio, idx) => {
-                        if (ejercicio.name || ejercicio.series.some(s => s.reps || s.weight)) {
-                            resumen += `   ${idx + 1}. ${ejercicio.name || 'Sin nombre'}\n`;
-                            
-                            // Mostrar series
-                            ejercicio.series.forEach((serie, sIdx) => {
-                                if (serie.reps || serie.weight) {
-                                    resumen += `      Serie ${sIdx + 1}: ${serie.reps || '-'} reps x ${serie.weight || '-'} kg\n`;
-                                }
-                            });
-                            
-                            // Mostrar comentarios si existen
-                            if (ejercicio.comments && ejercicio.comments.trim()) {
-                                resumen += `      💬 ${ejercicio.comments}\n`;
-                            }
-                            resumen += '\n';
-                        }
-                    });
-                    
-                    resumen += '\n';
-                }
-            });
-            
-            // Agregar cardio si existe
-            if (semanaData.cardio && semanaData.cardio.trim()) {
-                resumen += '🏃 ACTIVIDAD CARDIOVASCULAR:\n';
-                resumen += semanaData.cardio + '\n\n';
-            }
-            
-            // Agregar notas generales si existen
-            if (semanaData.notes && semanaData.notes.trim()) {
-                resumen += '📝 NOTAS GENERALES DE LA SEMANA:\n';
-                resumen += semanaData.notes + '\n\n';
-            }
-            
-            resumen += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+        let selection;
+        try { selection = JSON.parse(localStorage.getItem('gymWorkoutSession') || '{}'); } catch (e) { selection = {}; }
+        const selectedWeek = Number(selection && selection.week);
+        const selectedDay = selection && selection.day;
+        const weekNumber = selectedWeek >= 1 && selectedWeek <= 5 && workoutData[selectedWeek] ? selectedWeek :
+            Object.keys(workoutData).filter(k => /^\d+$/.test(k)).sort((a,b) => Number(a)-Number(b))[0];
+        const week = workoutData[weekNumber];
+        if (!week) return 'ENTRENAMIENTO · Sin datos registrados';
+        const dayKey = ['day1', 'day2', 'day3'].includes(selectedDay) ? selectedDay : 'day1';
+        const day = week[dayKey];
+        if (!day || !Array.isArray(day.exercises)) return 'ENTRENAMIENTO · Sin sesión registrada';
+        const routines = window.RoafitWorkoutRoutines;
+        const routine = routines && routines[week.rutina || 'torso-pierna'];
+        const names = {'torso-pierna':'Torso / Pierna',fullbody:'Full body',express:'Express 20 min',casa:'En casa'};
+        const lines = ['ENTRENAMIENTO · Semana ' + (Number(weekNumber) === 5 ? '5+' : weekNumber) + ' · Día ' + dayKey.slice(-1) + ' · ' + (names[week.rutina] || 'Torso / Pierna') + (day.finished ? ' · Sesión cerrada' : ' · En curso')];
+        day.exercises.forEach((exercise, i) => {
+            const series = Array.isArray(exercise.series) ? exercise.series : [];
+            const populated = series.some(s => s.done === true || s.restSeconds !== undefined || String(s.reps ?? '').trim() || String(s.weight ?? '').trim());
+            if (!populated && !exercise.name && !exercise.comments) return;
+            const planned = Math.max(exercise.plannedCount || (week.rutina === 'express' ? 2 : 4), series.reduce((n,s,j) => s.done === true || String(s.reps ?? '').trim() || String(s.weight ?? '').trim() || s.restSeconds !== undefined ? j+1 : n, 0));
+            const done = series.filter(s => s.done === true).length;
+            const name = exercise.name || routine && routine.days[dayKey].exercises[i] || 'Ejercicio ' + (i+1);
+            let line = (i+1) + '. ' + shortText(name, 28) + ': ' + done + '/' + planned + ' series registradas';
+            const rests = series.map((s,j) => Number.isInteger(s.restSeconds) ? 'S' + (j+1) + '=' + s.restSeconds + 's' : '').filter(Boolean);
+            if (rests.length) line += '; descanso ' + rests.join(',');
+            const entries = series.map((s,j) => String(s.reps ?? '').trim() || String(s.weight ?? '').trim() ?
+                'S' + (j+1) + (s.done === true ? '' : ' pendiente') + ' ' + shortText(s.reps, 20) + ' × ' + shortText(s.weight, 32) : '').filter(Boolean);
+            if (entries.length) line += '; ' + entries.join(', ');
+            if (exercise.comments) line += '; nota ' + shortText(exercise.comments, 70);
+            lines.push(line);
         });
-        
-        return resumen;
+        if (week.cardio && week.cardio.trim()) lines.push('Cardio: ' + shortText(week.cardio, 90));
+        if (week.notes && week.notes.trim()) lines.push('Nota semanal: ' + shortText(week.notes, 90));
+        if (lines.length === 1) lines.push('Sin series registradas en esta sesión');
+        return lines.join('\n');
     }
-    
+
     // Crear resumen legible de la calculadora de calorías
     function crearResumenCalorias(calorieData) {
         if (!calorieData || !calorieData.tdee) {
@@ -371,6 +295,56 @@
         return resumen;
     }
     
+    function currentTrackerType() {
+        const path = window.location.pathname;
+        if (/habitos/i.test(path)) return 'habitos';
+        if (/entrenamiento/i.test(path)) return 'entrenamiento';
+        if (/alimentacion|nutricion/i.test(path)) return 'nutricion';
+        if (/calorias/i.test(path)) return 'calorias';
+        return 'general';
+    }
+
+    // Reparte el límite entre las líneas: un objetivo largo no elimina los siguientes.
+    function compactSummary(summary, budget) {
+        const lines = String(summary).split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        if (!lines.length) throw new Error('No hay resumen disponible.');
+        if (lines.join(' | ').length <= budget) return lines.join(' | ');
+        if (lines.length === 1) return shortText(lines[0], budget);
+        const header = shortText(lines.shift(), Math.min(100, Math.floor(budget / 3)));
+        let remaining = budget - header.length - lines.length * 3;
+        const sizes = lines.map(() => 0);
+        while (remaining > 0) {
+            let assigned = false;
+            lines.forEach((line, i) => {
+                if (remaining > 0 && sizes[i] < line.length) { sizes[i]++; remaining--; assigned = true; }
+            });
+            if (!assigned) break;
+        }
+        return [header, ...lines.map((line, i) => shortText(line, sizes[i]))].join(' | ');
+    }
+
+    function buildCoachMessage() {
+        const type = currentTrackerType();
+        const data = exportTrackerDataObject(type);
+        const goal = shortText(document.getElementById('coachObjetivo').value, 60);
+        const whatsapp = shortText(document.getElementById('coachWhatsapp').value, 30);
+        const prefix = '[' + ORIGEN_POR_TIPO[type] + '] ';
+        const suffix = (goal ? ' | Objetivo: ' + goal : '') + (whatsapp ? ' | WA: ' + whatsapp : '');
+        const message = prefix + compactSummary(data.resumen, 490 - prefix.length - suffix.length) + suffix;
+        if (message.length > 490) throw new Error('El resumen supera el límite de envío.');
+        return message;
+    }
+
+    function refreshPreview() {
+        try {
+            document.getElementById('coachPreview').value = buildCoachMessage();
+            document.getElementById('sendCoachBtn').disabled = sending;
+        } catch (e) {
+            document.getElementById('coachPreview').value = 'No se pudo preparar el resumen. Revisa el registro antes de enviarlo.';
+            document.getElementById('sendCoachBtn').disabled = true;
+        }
+    }
+
     // Crear resumen legible de objetivos nutricionales
     function crearResumenNutricion(nutritionData) {
         if (!nutritionData) return 'Sin objetivos registrados';
@@ -387,15 +361,18 @@
         if (!week || !Array.isArray(week.objectives)) return 'Sin objetivos registrados';
         const goals = week.objectives.filter(o => o.text && o.text.trim());
         if (!goals.length) return 'Sin objetivos registrados en la semana visible';
-        const short = (text, max) => String(text).replace(/\s+/g, ' ').trim().slice(0, max);
+        const short = (text, max) => {
+            const value = String(text).replace(/\s+/g, ' ').trim();
+            return value.length > max ? value.slice(0, max - 1) + '…' : value;
+        };
         let resumen = 'NUTRICIÓN · ' + label;
         goals.forEach((o, i) => {
             const full = o.days.filter(Boolean).length;
             const minimal = Array.isArray(o.minimumDays) ? o.minimumDays.filter(Boolean).length : 0;
-            resumen += ' · ' + (i + 1) + '. ' + short(o.text, 45) + ': ' + (full + minimal) + '/' + (o.target || 7) + ' días';
+            resumen += '\n' + (i + 1) + '. ' + short(o.text, 45) + ': ' + (full + minimal) + '/' + (o.target || 7) + ' días';
             if (minimal) resumen += ' (' + minimal + ' mínima)';
         });
-        if (week.notes && week.notes.trim()) resumen += ' · Nota: ' + short(week.notes, 60);
+        if (week.notes && week.notes.trim()) resumen += '\nNota: ' + short(week.notes, 60);
         return resumen;
     }
 
@@ -403,7 +380,7 @@
     function handleCoachFormSubmit(e) {
         e.preventDefault();
         const contactForm = document.getElementById('coachContactForm');
-        if (document.getElementById('sendCoachBtn').disabled || !contactForm.reportValidity() || !document.getElementById('coachConsent').checked) return;
+        if (sending || document.getElementById('sendCoachBtn').disabled || !contactForm.reportValidity() || !document.getElementById('coachConsent').checked) return;
         if (window.RoafitCalorieCalculator && !window.RoafitCalorieCalculator.getCurrentData()) {
             closeCoachModal();
             document.getElementById('formStatus').textContent = 'Actualiza el cálculo antes de enviar tus datos.';
@@ -421,36 +398,23 @@
         }
         const submitBtn = document.getElementById('sendCoachBtn');
         if (document.getElementById('coachHoney').value) return;
+        let mensaje;
+        try { mensaje = buildCoachMessage(); } catch (error) { refreshPreview(); return; }
+        document.getElementById('coachPreview').value = mensaje;
         submitBtn.disabled = true;
-        submitBtn.textContent = '⏳ Enviando...';
+        sending = true;
+        submitBtn.textContent = 'Enviando...';
 
         const nombre = document.getElementById('coachNombre').value.trim();
         const email = document.getElementById('coachEmail').value.trim();
-        const whatsapp = document.getElementById('coachWhatsapp').value.trim() || 'No proporcionado';
-        const objetivo = document.getElementById('coachObjetivo').value.trim() || 'No especificado';
         const comunidad = document.getElementById('coachComunidad').checked;
-
-        const p = window.location.pathname;
-        let trackerType = 'general';
-        if (/habitos/i.test(p)) trackerType = 'habitos';
-        else if (/entrenamiento/i.test(p)) trackerType = 'entrenamiento';
-        else if (/alimentacion|nutricion/i.test(p)) trackerType = 'nutricion';
-        else if (/calorias/i.test(p)) trackerType = 'calorias';
-
-        let resumen = '';
-        try { resumen = exportTrackerDataObject(trackerType).resumen || ''; } catch (err) { resumen = ''; }
-        // Brevo admite máx. 500 caracteres en MENSAJE: compactamos el resumen
-        resumen = resumen.replace(/[━═─]+/g, '').replace(/[^\S\n]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
-        let mensaje = (trackerType === 'calorias' || trackerType === 'nutricion')
-            ? '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + resumen.replace(/\n/g, ' · ') + ' | Objetivo: ' + objetivo + ' | WA: ' + whatsapp
-            : '[' + ORIGEN_POR_TIPO[trackerType] + '] ' + objetivo + ' | WA: ' + whatsapp + (resumen ? ' | ' + resumen.replace(/\n/g, ' · ') : '');
-        if (mensaje.length > 490) mensaje = mensaje.slice(0, 489) + '…';
 
         const fd = new FormData();
         fd.append('EMAIL', email); fd.append('NOMBRE', nombre); fd.append('MENSAJE', mensaje);
         fd.append('email_address_check', ''); fd.append('locale', 'es');
 
         const ok = function() {
+            sending = false;
             document.getElementById('coachContactForm').style.display = 'none';
             document.getElementById('coachSuccessMsg').style.display = 'block';
             submitBtn.disabled = false; submitBtn.textContent = 'Enviar Datos';
@@ -462,6 +426,7 @@
             }, 4000);
         };
         const fail = function() {
+            sending = false;
             submitBtn.disabled = false; submitBtn.textContent = 'Enviar Datos';
             document.getElementById('coachErrorMsg').style.display = 'block';
             setTimeout(function() { document.getElementById('coachErrorMsg').style.display = 'none'; }, 5000);
